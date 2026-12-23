@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <style>
+    :root{--navy:#173b65;--blue:#2563eb;--bg:#f3f6fb;--ink:#182338;--muted:#718096;--line:#e5eaf2}
+    *{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--ink)}
+    header{background:linear-gradient(120deg,#12345a,#245c91);color:white;padding:22px 26px}
+    header h1{margin:0;font-size:22px}header p{margin:7px 0 0;color:#d8e8f8;font-size:13px}
+    .wrap{max-width:1200px;margin:22px auto;padding:0 16px}.nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+    button,.tab{border:0;border-radius:9px;padding:11px 15px;background:#e5edf8;color:#23415f;font-weight:700;cursor:pointer}
+    button.primary,.tab.active{background:var(--blue);color:white}button.danger{background:#fee2e2;color:#991b1b}
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}.card,.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:17px;box-shadow:0 3px 12px #233b5908}
+    .metric{font-size:27px;font-weight:800;margin-top:9px}.muted{color:var(--muted);font-size:12px}.panel{margin-top:16px}
+    h2{font-size:17px;margin:0 0 15px}.formgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    label{display:block;font-size:12px;font-weight:700;color:#526176;margin-bottom:5px}input,select{width:100%;padding:10px;border:1px solid #d8e0eb;border-radius:8px;background:white;color:var(--ink)}
+    .field{min-width:0}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+    table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:11px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{background:#f7f9fc;color:#526176}
+    .tablewrap{overflow:auto}.pill{display:inline-block;padding:4px 8px;border-radius:20px;font-size:11px;font-weight:700}.in{background:#dcfce7;color:#166534}.out{background:#fee2e2;color:#991b1b}.warn{color:#b45309;font-weight:700}
+    .hidden{display:none}.notice{padding:11px 13px;background:#eff6ff;color:#1e40af;border-radius:8px;margin-bottom:14px;font-size:13px}
+    #status{font-size:13px;color:#526176;margin:8px 0}.empty{text-align:center;color:#8793a5;padding:22px}
+    @media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:1fr 1fr}header{padding:18px}.metric{font-size:23px}}
+    @media(max-width:460px){.formgrid{grid-template-columns:1fr}.wrap{padding:0 10px}.card{padding:13px}}
+  </style>
+</head>
+<body>
+<header><h1>📦 SISTEM INVENTARIS GUDANG</h1><p>Pencatatan barang masuk, barang keluar, dan kontrol persediaan</p></header>
+<div class="wrap">
+  <div class="nav">
+    <button class="tab active" onclick="showPage('dashboard',this)">Dashboard</button>
+    <button class="tab" onclick="showPage('items',this)">Data Barang</button>
+    <button class="tab" onclick="showPage('movement',this)">Transaksi</button>
+    <button class="tab" onclick="showPage('history',this)">Riwayat & Laporan</button>
+  </div>
+  <div id="status">Menghubungkan ke database...</div>
+  <section id="dashboard">
+    <div class="grid">
+      <div class="card"><div class="muted">Jenis Barang</div><div class="metric" id="mItems">0</div></div>
+      <div class="card"><div class="muted">Total Stok (unit)</div><div class="metric" id="mStock">0</div></div>
+      <div class="card"><div class="muted">Total Barang Masuk</div><div class="metric" id="mIn">0</div></div>
+      <div class="card"><div class="muted">Total Barang Keluar</div><div class="metric" id="mOut">0</div></div>
+    </div>
+    <div class="panel"><h2>⚠️ Stok Menipis / Perlu Restok</h2><div class="tablewrap"><table><thead><tr><th>Kode</th><th>Nama Barang</th><th>Stok</th><th>Minimum</th></tr></thead><tbody id="lowTable"></tbody></table></div></div>
+    <div class="panel"><h2>Transaksi Terbaru</h2><div class="tablewrap"><table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Barang</th><th>Jumlah</th></tr></thead><tbody id="recentTable"></tbody></table></div></div>
+  </section>
+
+  <section id="items" class="hidden">
+    <div class="panel">
+      <h2>Tambah / Ubah Data Barang</h2>
+      <div class="notice">Kode barang menjadi identitas unik. Jika kode yang sama disimpan kembali, data barang akan diperbarui.</div>
+      <div class="formgrid">
+        <div class="field"><label>Kode Barang *</label><input id="iCode" placeholder="BRG-001"></div>
+        <div class="field"><label>Nama Barang *</label><input id="iName" placeholder="Contoh: Kertas A4"></div>
+        <div class="field"><label>Kategori</label><input id="iCategory" placeholder="ATK / Elektronik"></div>
+        <div class="field"><label>Satuan *</label><input id="iUnit" placeholder="pcs, box, rim"></div>
+        <div class="field"><label>Stok Awal</label><input id="iOpening" type="number" min="0" value="0"></div>
+        <div class="field"><label>Stok Minimum</label><input id="iMinimum" type="number" min="0" value="0"></div>
+        <div class="field"><label>Lokasi Penyimpanan</label><input id="iLocation" placeholder="Rak A1"></div>
+      </div>
+      <div class="actions"><button class="primary" onclick="saveItem()">Simpan Barang</button><button onclick="clearItemForm()">Kosongkan Form</button></div>
+    </div>
+    <div class="panel"><h2>Daftar Barang</h2><input id="itemSearch" placeholder="Cari kode atau nama barang..." oninput="renderItems()" style="max-width:350px;margin-bottom:12px"><div class="tablewrap"><table><thead><tr><th>Kode</th><th>Nama</th><th>Kategori</th><th>Stok</th><th>Satuan</th><th>Lokasi</th><th>Aksi</th></tr></thead><tbody id="itemsTable"></tbody></table></div></div>
+  </section>
+
+  <section id="movement" class="hidden">
+    <div class="panel">
+      <h2>Catat Barang Masuk / Keluar</h2>
+      <div class="formgrid">
+        <div class="field"><label>Jenis Transaksi *</label><select id="tType"><option value="MASUK">Barang Masuk</option><option value="KELUAR">Barang Keluar</option></select></div>
+        <div class="field"><label>Tanggal *</label><input id="tDate" type="date"></div>
+        <div class="field"><label>Barang *</label><select id="tCode"></select></div>
+        <div class="field"><label>Jumlah *</label><input id="tQty" type="number" min="1" placeholder="Masukkan jumlah"></div>
+        <div class="field"><label>Asal Barang / Penerima</label><input id="tParty" placeholder="Supplier atau nama penerima"></div>
+        <div class="field"><label>Petugas</label><input id="tStaff" placeholder="Nama petugas"></div>
+        <div class="field" style="grid-column:1/-1"><label>Keterangan</label><input id="tNote" placeholder="Catatan tambahan"></div>
+      </div>
+      <div class="actions"><button class="primary" onclick="saveMovement()">Simpan Transaksi</button></div>
+    </div>
+  </section>
+
+  <section id="history" class="hidden">
+    <div class="panel">
+      <h2>Riwayat Transaksi & Laporan</h2>
+      <div class="formgrid">
+        <div class="field"><label>Dari Tanggal</label><input type="date" id="fromDate" onchange="renderHistory()"></div>
+        <div class="field"><label>Sampai Tanggal</label><input type="date" id="toDate" onchange="renderHistory()"></div>
+        <div class="field"><label>Jenis</label><select id="filterType" onchange="renderHistory()"><option value="">Semua transaksi</option><option value="MASUK">Barang Masuk</option><option value="KELUAR">Barang Keluar</option></select></div>
+      </div>
+      <div class="actions"><button onclick="exportCsv()">Ekspor laporan CSV / Excel</button><button onclick="window.print()">Cetak laporan</button></div>
+      <div class="tablewrap" style="margin-top:14px"><table><thead><tr><th>Tanggal</th><th>ID</th><th>Jenis</th><th>Kode</th><th>Nama Barang</th><th>Jumlah</th><th>Asal/Penerima</th><th>Petugas</th><th>Keterangan</th></tr></thead><tbody id="historyTable"></tbody></table></div>
+    </div>
+  </section>
+</div>
+<script>
+let state={items:[],transactions:[],summary:{}};
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+document.getElementById('tDate').value=today();
+function status(msg){document.getElementById('status').textContent=msg}
+function fail(err){status('Terjadi kesalahan: '+(err.message||err));alert(err.message||err)}
+function load(){status('Memuat data...');google.script.run.withSuccessHandler(data=>{state=data;renderAll();status('Database tersambung • Data berhasil diperbarui')}).withFailureHandler(fail).getData()}
+function showPage(id,btn){['dashboard','items','movement','history'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id));document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));btn.classList.add('active');if(id==='history')renderHistory()}
+function renderAll(){
+ const s=state.summary;document.getElementById('mItems').textContent=s.itemCount||0;document.getElementById('mStock').textContent=s.totalStock||0;document.getElementById('mIn').textContent=s.incoming||0;document.getElementById('mOut').textContent=s.outgoing||0;
+ const low=state.items.filter(x=>x.stock<=x.minimum);
+ document.getElementById('lowTable').innerHTML=low.length?low.map(x=>`<tr><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td class="warn">${x.stock} ${esc(x.unit)}</td><td>${x.minimum}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Tidak ada stok yang menipis.</td></tr>';
+ document.getElementById('recentTable').innerHTML=state.transactions.slice(0,8).map(x=>`<tr><td>${x.date}</td><td><span class="pill ${x.type==='MASUK'?'in':'out'}">${x.type}</span></td><td>${esc(x.name)}</td><td>${x.qty} ${esc(x.unit)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">Belum ada transaksi.</td></tr>';
+ renderItems();fillItemSelect();renderHistory();
+}
+function renderItems(){const q=(document.getElementById('itemSearch')?.value||'').toLowerCase();const arr=state.items.filter(x=>(x.code+' '+x.name).toLowerCase().includes(q));document.getElementById('itemsTable').innerHTML=arr.map(x=>`<tr><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td>${esc(x.category)}</td><td><b>${x.stock}</b> ${esc(x.unit)}</td><td>${esc(x.unit)}</td><td>${esc(x.location)}</td><td><button onclick="editItem('${encodeURIComponent(x.code)}')">Edit</button> <button class="danger" onclick="removeItem('${encodeURIComponent(x.code)}')">Hapus</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">Belum ada data barang.</td></tr>'}
+function fillItemSelect(){document.getElementById('tCode').innerHTML=state.items.map(x=>`<option value="${esc(x.code)}">${esc(x.code)} — ${esc(x.name)} (stok: ${x.stock})</option>`).join('')||'<option value="">Tambahkan barang terlebih dahulu</option>'}
+function saveItem(){const data={code:v('iCode'),name:v('iName'),category:v('iCategory'),unit:v('iUnit'),opening:v('iOpening'),minimum:v('iMinimum'),location:v('iLocation')};if(!data.code||!data.name||!data.unit)return alert('Kode, nama, dan satuan wajib diisi.');status('Menyimpan barang...');google.script.run.withSuccessHandler(d=>{state=d;renderAll();clearItemForm();status('Barang berhasil disimpan.')}).withFailureHandler(fail).saveItem(data)}
+function editItem(code){const x=state.items.find(a=>a.code===decodeURIComponent(code));if(!x)return;setv('iCode',x.code);setv('iName',x.name);setv('iCategory',x.category);setv('iUnit',x.unit);setv('iOpening',x.opening);setv('iMinimum',x.minimum);setv('iLocation',x.location);showPage('items',document.querySelectorAll('.tab')[1]);window.scrollTo({top:0,behavior:'smooth'})}
+function clearItemForm(){['iCode','iName','iCategory','iUnit','iLocation'].forEach(x=>setv(x,''));setv('iOpening',0);setv('iMinimum',0)}
+function removeItem(code){if(!confirm('Hapus data barang ini?'))return;google.script.run.withSuccessHandler(d=>{state=d;renderAll();status('Data barang dihapus.')}).withFailureHandler(fail).deleteItem(decodeURIComponent(code))}
+function saveMovement(){const data={type:v('tType'),date:v('tDate'),code:v('tCode'),qty:v('tQty'),party:v('tParty'),staff:v('tStaff'),note:v('tNote')};if(!data.code||!data.qty||Number(data.qty)<=0)return alert('Pilih barang dan isi jumlah lebih dari nol.');if(!confirm('Simpan transaksi '+data.type+' sebanyak '+data.qty+'?'))return;status('Menyimpan transaksi...');google.script.run.withSuccessHandler(d=>{state=d;renderAll();setv('tQty','');setv('tParty','');setv('tNote','');status('Transaksi berhasil disimpan dan stok diperbarui.')}).withFailureHandler(fail).recordMovement(data)}
+function renderHistory(){if(!document.getElementById('historyTable'))return;const from=v('fromDate'),to=v('toDate'),type=v('filterType');const arr=state.transactions.filter(x=>(!from||x.date>=from)&&(!to||x.date<=to)&&(!type||x.type===type));document.getElementById('historyTable').innerHTML=arr.map(x=>`<tr><td>${x.date}</td><td>${esc(x.id)}</td><td><span class="pill ${x.type==='MASUK'?'in':'out'}">${x.type}</span></td><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td>${x.qty} ${esc(x.unit)}</td><td>${esc(x.party)}</td><td>${esc(x.staff)}</td><td>${esc(x.note)}</td></tr>`).join('')||'<tr><td colspan="9" class="empty">Tidak ada transaksi pada filter ini.</td></tr>'}
+function exportCsv(){const from=v('fromDate'),to=v('toDate'),type=v('filterType');const arr=state.transactions.filter(x=>(!from||x.date>=from)&&(!to||x.date<=to)&&(!type||x.type===type));const rows=[['Tanggal','ID Transaksi','Jenis','Kode Barang','Nama Barang','Jumlah','Satuan','Asal/Penerima','Petugas','Keterangan'],...arr.map(x=>[x.date,x.id,x.type,x.code,x.name,x.qty,x.unit,x.party,x.staff,x.note])];const csv=rows.map(r=>r.map(z=>'"'+String(z??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='laporan-inventaris-'+today()+'.csv';a.click();URL.revokeObjectURL(a.href)}
+function v(id){return document.getElementById(id).value}function setv(id,val){document.getElementById(id).value=val}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+load();
+</script>
+</body></html>
